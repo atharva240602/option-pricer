@@ -1,0 +1,9 @@
+build/
+build-*/
+web/wasm/
+bench/*.csv
+.vscode/
+.idea/
+.claude/
+data/*
+!data/README.md

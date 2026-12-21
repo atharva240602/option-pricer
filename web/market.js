@@ -263,15 +263,15 @@ function render() {
   smileChart.set({
     xName: "K", tipFmt: (v) => `${v.toFixed(2)}%`, yFmt: (v) => `${v.toFixed(0)}%`,
     series: [
-      { name: "OTM mid", x: otmQ.map((q) => q.strike), y: otmQ.map((q) => P(q.iv)), color: COL.gold, width: 1.8,
+      { name: "OTM mid", x: otmQ.map((q) => q.strike), y: otmQ.map((q) => P(q.iv)), color: COL.main, width: 1.8,
         band: { lo: otmQ.map((q) => P(q.ivBid)), hi: otmQ.map((q) => P(q.ivAsk)) } },
       { name: "Call", x: callsQ.map((q) => q.strike), y: callsQ.map((q) => P(q.iv)), color: COL.teal, line: false, dots: true, r: 2.2 },
       { name: "Put", x: putsQ.map((q) => q.strike), y: putsQ.map((q) => P(q.iv)), color: COL.rose, line: false, dots: true, r: 2.2 },
     ],
     yRange: (() => { const v = otmQ.map((q) => P(q.iv)); return [Math.max(0, Math.min(...v) - 3), Math.max(...v) + 3]; })(),
     hlines: [{ y: P(r.atmIv), color: COL.dim, dash: [4, 4], label: "ATM" }],
-    vlines: [{ x: r.spot, color: "rgba(232,183,90,0.5)", label: "S" }],
-    legend: [{ label: "OTM mid IV", color: COL.gold }, { label: "Calls", color: COL.teal }, { label: "Puts", color: COL.rose }],
+    vlines: [{ x: r.spot, color: COL.dim, label: "S" }],
+    legend: [{ label: "OTM mid IV", color: COL.main }, { label: "Calls", color: COL.teal }, { label: "Puts", color: COL.rose }],
   });
 
   const errQ = otmQ.filter((q) => Number.isFinite(q.flat));
@@ -282,7 +282,7 @@ function render() {
       { name: "½ spread", x: errQ.map((q) => q.strike), y: errQ.map(() => 0), color: COL.dim, width: 1,
         band: { lo: errQ.map((q) => -q.spread / 2), hi: errQ.map((q) => q.spread / 2) }, bandColor: COL.teal },
     ],
-    vlines: [{ x: r.spot, color: "rgba(232,183,90,0.5)", label: "S" }],
+    vlines: [{ x: r.spot, color: COL.dim, label: "S" }],
     legend: [{ label: "Flat-vol model − mid", color: COL.rose }, { label: "± ½ bid–ask", color: COL.teal }],
   });
 

@@ -1,5 +1,5 @@
 // Verify tab: recompute the engine's answers by hand and show every intermediate step.
-import { Chart, fmt, localPoint, canvasScale } from "./charts.js";
+import { Chart, fmt, localPoint, canvasScale, tone } from "./charts.js";
 import { fast, slow, coalesce, $, COL } from "./engine.js";
 import { bsBreakdown } from "./bsmath.js";
 import { params } from "./state.js";
@@ -34,6 +34,7 @@ export function initVerify() {
   const c = $("lattice");
   latticeChart = { canvas: c, ctx: c.getContext("2d") };
   new ResizeObserver(() => drawLattice()).observe(c);
+  window.addEventListener("themechange", drawLattice);
   c.addEventListener("mousemove", (e) => {
     if (!lattice) return;
     const { x: mx, y: my } = localPoint(c, e);
@@ -187,8 +188,8 @@ async function convergence(mc, american, exact) {
         { name: "American", x: TREE_STEPS, y: am, color: COL.teal, dots: true },
         { name: "European", x: TREE_STEPS, y: eu, color: COL.rose, dots: true },
       ],
-      hlines: [{ y: bs, color: COL.gold, dash: [5, 4], label: "Black–Scholes" }],
-      legend: [{ label: "American", color: COL.teal }, { label: "European", color: COL.rose }, { label: "BS", color: COL.gold, dash: [5, 4] }],
+      hlines: [{ y: bs, color: COL.main, dash: [5, 4], label: "Black–Scholes" }],
+      legend: [{ label: "American", color: COL.teal }, { label: "European", color: COL.rose }, { label: "BS", color: COL.main, dash: [5, 4] }],
     });
     return;
   }
@@ -206,8 +207,8 @@ async function convergence(mc, american, exact) {
       { name: "Plain", x: NS, y: plain.map((q) => q.price), band: band(plain), color: COL.rose, dots: true },
       { name: "Anti + CV", x: NS, y: vr.map((q) => q.price), band: band(vr), color: COL.teal, dots: true },
     ],
-    hlines: [{ y: ref, color: COL.gold, dash: [5, 4], label: exact !== null ? "exact" : "best estimate" }],
-    legend: [{ label: "Plain", color: COL.rose }, { label: "Antithetic + CV", color: COL.teal }, { label: exact !== null ? "Exact" : "Reference", color: COL.gold, dash: [5, 4] }],
+    hlines: [{ y: ref, color: COL.main, dash: [5, 4], label: exact !== null ? "exact" : "best estimate" }],
+    legend: [{ label: "Plain", color: COL.rose }, { label: "Antithetic + CV", color: COL.teal }, { label: exact !== null ? "Exact" : "Reference", color: COL.main, dash: [5, 4] }],
   });
 }
 
@@ -262,7 +263,7 @@ function drawLattice() {
   const Y = (i, j) => H / 2 - (2 * j - i) * ((H - 2 * padY) / (2 * n));
   L.pos = [];
   for (let i = 0; i <= n; i++) for (let j = 0; j <= i; j++) L.pos[at(i, j)] = [X(i), Y(i, j)];
-  ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = tone("--line"); ctx.lineWidth = 1;
   for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
     const [x, y] = L.pos[at(i, j)];
     for (const k of [j, j + 1]) { const [x2, y2] = L.pos[at(i + 1, k)]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke(); }
@@ -272,13 +273,13 @@ function drawLattice() {
   for (let i = 0; i <= n; i++) for (let j = 0; j <= i; j++) {
     const k = at(i, j), [x, y] = L.pos[k];
     const ex = L.exercised[k] > 0;
-    ctx.fillStyle = k === hoverNode ? "#26324a" : ex ? "rgba(90,209,192,0.22)" : "#151b27";
-    ctx.strokeStyle = ex ? COL.teal : k === 0 ? COL.gold : "rgba(255,255,255,0.18)";
-    ctx.beginPath(); ctx.roundRect(x - 34, y - 15, 68, 30, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#9aa3b5"; ctx.fillText(L.spot[k].toFixed(small ? 1 : 2), x, y - 6);
-    ctx.fillStyle = ex ? COL.teal : COL.gold; ctx.fillText(L.value[k].toFixed(small ? 2 : 3), x, y + 7);
+    ctx.fillStyle = tone(k === hoverNode ? "--line" : ex ? "--card2" : "--bg");
+    ctx.strokeStyle = tone(ex ? COL.teal : k === 0 ? COL.main : "--dim");
+    ctx.beginPath(); ctx.roundRect(x - 34, y - 15, 68, 30, 0); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = tone("--muted"); ctx.fillText(L.spot[k].toFixed(small ? 1 : 2), x, y - 6);
+    ctx.fillStyle = tone(ex ? COL.teal : COL.main); ctx.fillText(L.value[k].toFixed(small ? 2 : 3), x, y + 7);
   }
-  ctx.textAlign = "left"; ctx.fillStyle = "#6b7487";
+  ctx.textAlign = "left"; ctx.fillStyle = tone("--dim");
   ctx.fillText("S (top) · option value (bottom)", 8, 12);
   for (let i = 0; i <= n; i++) { ctx.textAlign = "center"; ctx.fillText(`t${i}`, X(i), H - 8); }
 
@@ -300,10 +301,10 @@ function drawLattice() {
     const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 22, bh = lines.length * 18 + 12;
     let bx = x + 42; if (bx + bw > W - 4) bx = x - 42 - bw; if (bx < 4) bx = 4;
     const by = Math.min(Math.max(4, y - bh / 2), H - bh - 4);
-    ctx.fillStyle = "rgba(10,13,20,0.96)"; ctx.strokeStyle = "rgba(232,183,90,0.4)";
-    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = tone("--bg"); ctx.strokeStyle = tone("--ink");
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 0); ctx.fill(); ctx.stroke();
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    lines.forEach((l, k) => { ctx.fillStyle = k ? "#eef0f5" : "#e8b75a"; ctx.fillText(l, bx + 11, by + 15 + k * 18); });
+    lines.forEach((l, k) => { ctx.fillStyle = tone(k ? "--ink" : "--muted"); ctx.fillText(l, bx + 11, by + 15 + k * 18); });
   }
 }
 
@@ -316,7 +317,7 @@ async function verifyPaths(p) {
   const vals = paths.values, n = vals.length / (steps + 1);
   const t = Array.from({ length: steps + 1 }, (_, i) => (p.expiry * i) / steps);
   const series = [];
-  for (let k = 0; k < n; k++) series.push({ x: t, y: Array.from(vals.subarray(k * (steps + 1), (k + 1) * (steps + 1))), color: [COL.teal, COL.blue, COL.violet][k % 3], width: 1, alpha: 0.35 });
+  for (let k = 0; k < n; k++) series.push({ x: t, y: Array.from(vals.subarray(k * (steps + 1), (k + 1) * (steps + 1))), color: COL.muted, width: 1, alpha: 0.3 });
   const terminal = [];
   for (let i = 1; i < term.values.length; i += 2) terminal.push(term.values[i]);
   const sorted = [...terminal].sort((a, b) => a - b);
@@ -324,7 +325,7 @@ async function verifyPaths(p) {
   const yMin = Math.min(sorted[Math.floor(sorted.length * 0.002)], p.strike * 0.95);
   pathsChart.set({
     series, hover: false, xFmt: (v) => `${+v.toFixed(2)}y`, padRight: 120, yRange: [yMin, yMax],
-    hlines: [{ y: p.strike, color: "rgba(232,183,90,0.7)", label: "K" }],
+    hlines: [{ y: p.strike, color: COL.dim, label: "K" }],
     after: (ctx, s) => {
       const bins = 48, counts = new Array(bins).fill(0), w = (s.y1 - s.y0) / bins;
       for (const v of terminal) { const b = Math.floor((v - s.y0) / w); if (b >= 0 && b < bins) counts[b]++; }
@@ -332,13 +333,13 @@ async function verifyPaths(p) {
       for (let b = 0; b < bins; b++) {
         const yTop = s.sy(s.y0 + (b + 1) * w), yBot = s.sy(s.y0 + b * w), mid = s.y0 + (b + 0.5) * w;
         const itm = p.type === "call" ? mid > p.strike : mid < p.strike;
-        ctx.fillStyle = itm ? "rgba(232,183,90,0.75)" : "rgba(154,163,181,0.35)";
+        ctx.fillStyle = tone(itm ? "--ink" : "--line");
         ctx.fillRect(x0, yTop + 0.5, (counts[b] / max) * 96, Math.max(1, yBot - yTop - 1));
       }
       const itm = terminal.filter((v) => (p.type === "call" ? v > p.strike : v < p.strike)).length / terminal.length;
       ctx.font = '11px "JetBrains Mono", monospace'; ctx.textAlign = "left"; ctx.textBaseline = "top";
-      ctx.fillStyle = COL.gold; ctx.fillText(`P(ITM) ${(itm * 100).toFixed(1)}%`, x0, s.pad.t + s.ph + 8);
-      ctx.fillStyle = COL.dim; ctx.fillText("S_T histogram", x0, s.pad.t + s.ph + 22);
+      ctx.fillStyle = tone(COL.main); ctx.fillText(`P(ITM) ${(itm * 100).toFixed(1)}%`, x0, s.pad.t + s.ph + 8);
+      ctx.fillStyle = tone(COL.dim); ctx.fillText("S_T histogram", x0, s.pad.t + s.ph + 22);
     },
   });
 }

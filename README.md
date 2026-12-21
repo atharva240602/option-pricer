@@ -134,6 +134,8 @@ python scripts/serve.py             # layout check, then http://localhost:8080
 
 The site is laid out once, at 1360 px, and `web/fit.js` zooms the page to the window, so every laptop and desktop sees the same layout. Phones fall back to a responsive single column.
 
+The site has a light (cream) and a dark (black) theme with a toggle that remembers the choice. Every colour is a variable in `web/styles.css`; `scripts/check_theme.py` checks that both themes match and that text stays readable.
+
 `scripts/serve.py` serves the site only after a layout check passes. The check opens it in headless Chrome or Edge at ten screen sizes, from a 1024×768 laptop to a 4K monitor, including common Windows scaling settings. On every tab it fails on:
 
 - sideways scrolling

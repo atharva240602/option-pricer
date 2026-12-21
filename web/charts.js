@@ -1,9 +1,11 @@
 // Minimal dependency-free canvas line chart with bands, reference lines and hover readout.
 
 const FONT = '11px "JetBrains Mono", ui-monospace, monospace';
-const GRID = "rgba(255,255,255,0.06)";
-const AXIS = "#5f687b";
-const INK = "#eef0f5";
+const GRID = "--grid";
+const AXIS = "--dim";
+
+// A theme colour name ("--ink") -> its current value.
+export const tone = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 // fit.js (page zoom) provides zoom-aware versions; these fallbacks keep the
 // charts working if it is missing, e.g. a stale cached page.
@@ -53,6 +55,7 @@ export class Chart {
       this.mouse = localPoint(canvas, e);
       this.draw();
     });
+    window.addEventListener("themechange", () => this.draw());
     canvas.addEventListener("mouseleave", () => { this.mouse = null; this.draw(); });
   }
 
@@ -98,12 +101,12 @@ export class Chart {
 
     // ---- grid + axes ----
     ctx.font = FONT; ctx.lineWidth = 1;
-    ctx.fillStyle = AXIS; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillStyle = tone(AXIS); ctx.textAlign = "right"; ctx.textBaseline = "middle";
     const yCount = Math.max(3, Math.floor(ph / 55));
     const yFmt = o.yFmt || tickFmt(niceStep(y1 - y0, yCount));
     for (const t of linearTicks(y0, y1, yCount)) {
       const y = Math.round(sy(t)) + 0.5;
-      ctx.strokeStyle = GRID; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.strokeStyle = tone(GRID); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
       ctx.fillText(yFmt(t), pad.l - 8, y);
     }
     ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -112,7 +115,7 @@ export class Chart {
     const xFmt = o.xFmt || tickFmt(niceStep(x1 - x0, xCount));
     for (const t of xt) {
       const x = Math.round(sx(t)) + 0.5;
-      ctx.strokeStyle = GRID; ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.strokeStyle = tone(GRID); ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
       ctx.fillText(xFmt(t), x, pad.t + ph + 8);
     }
     if (o.xLabel) { ctx.textAlign = "right"; ctx.fillText(o.xLabel, pad.l + pw, pad.t + ph + 22); }
@@ -122,7 +125,7 @@ export class Chart {
 
     // ---- reference lines ----
     const refLine = (x, y, xx, yy, l) => {
-      ctx.strokeStyle = l.color || AXIS; ctx.setLineDash(l.dash || [4, 4]); ctx.lineWidth = 1;
+      ctx.strokeStyle = tone(l.color || AXIS); ctx.setLineDash(l.dash || [4, 4]); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(xx, yy); ctx.stroke(); ctx.setLineDash([]);
     };
     for (const v of o.vlines || []) refLine(sx(v.x), pad.t, sx(v.x), pad.t + ph, v);
@@ -131,7 +134,7 @@ export class Chart {
     // ---- series ----
     for (const s of o.series) {
       if (s.band) {
-        ctx.fillStyle = s.bandColor || s.color; ctx.globalAlpha = 0.14;
+        ctx.fillStyle = tone(s.bandColor || s.color); ctx.globalAlpha = 0.14;
         ctx.beginPath();
         const ok = s.x.map((_, i) => Number.isFinite(s.band.lo[i]) && Number.isFinite(s.band.hi[i]));
         let first = true;
@@ -139,7 +142,7 @@ export class Chart {
         for (let i = s.x.length - 1; i >= 0; i--) if (ok[i]) ctx.lineTo(sx(s.x[i]), sy(s.band.lo[i]));
         ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
       }
-      ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 2; ctx.globalAlpha = s.alpha ?? 1;
+      ctx.strokeStyle = tone(s.color); ctx.lineWidth = s.width || 2; ctx.globalAlpha = s.alpha ?? 1;
       ctx.setLineDash(s.dash || []); ctx.lineJoin = "round";
       if (s.line !== false) {
         ctx.beginPath();
@@ -153,7 +156,7 @@ export class Chart {
       }
       ctx.setLineDash([]); ctx.globalAlpha = 1;
       if (s.dots) {
-        ctx.fillStyle = s.color;
+        ctx.fillStyle = tone(s.color);
         s.x.forEach((x, i) => {
           if (!Number.isFinite(s.y[i])) return;
           ctx.beginPath(); ctx.arc(sx(x), sy(s.y[i]), s.r || 2.5, 0, 7); ctx.fill();
@@ -161,7 +164,7 @@ export class Chart {
       }
     }
     for (const p of o.points || []) {
-      ctx.fillStyle = p.color; ctx.strokeStyle = "#0a0d14"; ctx.lineWidth = 3;
+      ctx.fillStyle = tone(p.color); ctx.strokeStyle = tone("--bg"); ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.r || 5, 0, 7); ctx.stroke(); ctx.fill();
     }
     ctx.restore();
@@ -169,16 +172,16 @@ export class Chart {
 
     // ---- labels on reference lines ----
     ctx.font = FONT; ctx.textBaseline = "bottom"; ctx.textAlign = "left";
-    for (const v of o.vlines || []) if (v.label) { ctx.fillStyle = v.color || AXIS; ctx.fillText(v.label, sx(v.x) + 5, pad.t + 14); }
-    for (const h of o.hlines || []) if (h.label) { ctx.fillStyle = h.color || AXIS; ctx.textAlign = "right"; ctx.fillText(h.label, pad.l + pw - 4, sy(h.y) - 3); }
+    for (const v of o.vlines || []) if (v.label) { ctx.fillStyle = tone(v.color || AXIS); ctx.fillText(v.label, sx(v.x) + 5, pad.t + 14); }
+    for (const h of o.hlines || []) if (h.label) { ctx.fillStyle = tone(h.color || AXIS); ctx.textAlign = "right"; ctx.fillText(h.label, pad.l + pw - 4, sy(h.y) - 3); }
 
     // ---- legend ----
     if (o.legend) {
       let x = pad.l; ctx.textBaseline = "middle"; ctx.textAlign = "left";
       for (const l of o.legend) {
-        ctx.strokeStyle = l.color; ctx.lineWidth = 2; ctx.setLineDash(l.dash || []);
+        ctx.strokeStyle = tone(l.color); ctx.lineWidth = 2; ctx.setLineDash(l.dash || []);
         ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x + 16, 10); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = "#9aa3b5"; ctx.fillText(l.label, x + 22, 10);
+        ctx.fillStyle = tone("--muted"); ctx.fillText(l.label, x + 22, 10);
         x += 30 + ctx.measureText(l.label).width + 14;
       }
     }
@@ -196,16 +199,16 @@ export class Chart {
     }
     const hx = ref.x[best];
     const X = sx(hx);
-    ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = tone("--dim"); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(X + 0.5, pad.t); ctx.lineTo(X + 0.5, pad.t + ph); ctx.stroke();
 
-    const lines = [{ text: `${o.xName || "x"} ${(o.xFmt || ((v) => fmt.num(v)))(hx)}`, color: "#9aa3b5" }];
+    const lines = [{ text: `${o.xName || "x"} ${(o.xFmt || ((v) => fmt.num(v)))(hx)}`, color: "--muted" }];
     for (const s of hs) {
       let j = 0, d0 = Infinity;
       for (let i = 0; i < s.x.length; i++) { const d = Math.abs(s.x[i] - hx); if (d < d0) { d0 = d; j = i; } }
       const v = s.y[j];
       if (!Number.isFinite(v)) continue;
-      ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(sx(s.x[j]), sy(v), 4, 0, 7); ctx.fill();
+      ctx.fillStyle = tone(s.color); ctx.beginPath(); ctx.arc(sx(s.x[j]), sy(v), 4, 0, 7); ctx.fill();
       let t = `${s.name} ${(o.tipFmt || o.yFmt || fmt.num)(v)}`;
       if (s.band) t += ` ± ${(o.tipFmt || fmt.num)((s.band.hi[j] - s.band.lo[j]) / 2)}`;
       lines.push({ text: t, color: s.color });
@@ -215,10 +218,9 @@ export class Chart {
     const bh = lines.length * 17 + 10;
     let bx = X + 12; if (bx + bw > W - 4) bx = X - 12 - bw;
     const by = Math.min(Math.max(pad.t, m.y - bh / 2), pad.t + ph - bh);
-    ctx.fillStyle = "rgba(10,13,20,0.94)"; ctx.strokeStyle = "rgba(255,255,255,0.12)";
-    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = tone("--bg"); ctx.strokeStyle = tone("--ink");
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 0); ctx.fill(); ctx.stroke();
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    lines.forEach((l, i) => { ctx.fillStyle = i ? l.color : "#9aa3b5"; ctx.fillText(l.text, bx + 10, by + 14 + i * 17); });
-    ctx.fillStyle = INK;
+    lines.forEach((l, i) => { ctx.fillStyle = tone(i ? l.color : "--muted"); ctx.fillText(l.text, bx + 10, by + 14 + i * 17); });
   }
 }

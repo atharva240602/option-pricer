@@ -45,7 +45,8 @@ export function coalesce(job, onError = console.error) {
 }
 
 export const $ = (id) => document.getElementById(id);
-export const COL = { gold: "#e8b75a", teal: "#5ad1c0", rose: "#ef7f8f", violet: "#a594f9", blue: "#7fb3ff", dim: "#5f687b", muted: "#9aa3b5" };
+// Names of the theme colours in styles.css; charts.js looks them up when drawing.
+export const COL = { main: "--ink", teal: "--teal", rose: "--rose", violet: "--violet", dim: "--dim", muted: "--muted" };
 
 export const money = (v, d = 2) =>
   (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });

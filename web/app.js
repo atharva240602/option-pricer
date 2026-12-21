@@ -353,6 +353,7 @@ function renderGreeks() {
 const SPOT_SHOCKS = [-0.2, -0.1, -0.05, -0.02, 0, 0.02, 0.05, 0.1, 0.2];
 const VOL_SHOCKS = [0.1, 0.05, 0, -0.05, -0.1];
 
+const tint = (name, a) => `color-mix(in srgb, var(${name}) ${(a * 100).toFixed(1)}%, transparent)`;
 function renderScenario() {
   if (!grid) return;
   const { p, values } = grid;
@@ -368,7 +369,7 @@ function renderScenario() {
     for (let j = 0; j < ns; j++) {
       const v = cell(values[i * ns + j]);
       const a = scenMode === "pnl" ? Math.min(0.55, (Math.abs(v) / maxAbs) * 0.55) : 0.06 + 0.4 * (Math.abs(v) / maxAbs);
-      const bg = scenMode === "pnl" ? (v >= 0 ? `rgba(90,209,192,${a})` : `rgba(239,127,143,${a})`) : `rgba(232,183,90,${a})`;
+      const bg = scenMode === "pnl" ? tint(v >= 0 ? "--teal" : "--rose", a) : tint("--ink", a * 0.5);
       const txt = scenMode === "pnl" ? (Math.abs(v) < 0.005 ? "0" : money(v, 0)) : v.toFixed(2);
       html += `<td class="${i === 2 && j === 4 ? "base" : ""}" style="background:${bg}">${txt}</td>`;
     }
@@ -390,8 +391,8 @@ function drawCurve() {
   const p = curve.params, g = curveTab;
   const x = Array.from(curve.spot);
   const scale = { price: 1, delta: 1, gamma: 1, vega: 0.01, theta: 1 / 365 }[g];
-  const series = [{ name: "European (BS)", x, y: Array.from(curve[g], (v) => v * scale), color: COL.gold, width: 2.2 }];
-  const legend = [{ label: p.contract === "european" ? "Black–Scholes" : "European (BS)", color: COL.gold }];
+  const series = [{ name: "European (BS)", x, y: Array.from(curve[g], (v) => v * scale), color: COL.main, width: 2.2 }];
+  const legend = [{ label: p.contract === "european" ? "Black–Scholes" : "European (BS)", color: COL.main }];
   if (p.contract === "american" && curve.american && (g === "price" || g === "delta")) {
     const am = Array.from(curve.american);
     series.push({ name: "American", x, y: g === "price" ? am : finiteDiff(x, am), color: COL.teal, width: 2.2 });
@@ -410,8 +411,8 @@ function drawCurve() {
   $("curve-title").textContent = { price: "Value across spot", delta: "Delta across spot", gamma: "Gamma across spot", vega: "Vega across spot (per vol pt)", theta: "Theta across spot (per day)" }[g];
   curveChart.set({
     series, legend, xName: "S", xLabel: "spot", tipFmt: (v) => v.toFixed(4),
-    vlines: [{ x: p.strike, color: "rgba(232,183,90,0.45)", label: "K" }],
-    points: [{ x: p.spot, y: ref, color: onAm ? COL.teal : COL.gold }],
+    vlines: [{ x: p.strike, color: COL.dim, label: "K" }],
+    points: [{ x: p.spot, y: ref, color: onAm ? COL.teal : COL.main }],
   });
 }
 

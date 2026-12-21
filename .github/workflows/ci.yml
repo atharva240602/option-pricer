@@ -24,3 +24,21 @@ jobs:
         run: |
           exe=$(find build -name 'pricer_cli' -o -name 'pricer_cli.exe' | head -1)
           "$exe" --type put --paths 200000
+
+  # The website: theme colours, WebAssembly build, and the layout on every
+  # laptop and desktop size. Runs on branches too; pages.yml deploys from main.
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check light and dark themes
+        run: python3 scripts/check_theme.py
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+      - name: Build WebAssembly module
+        run: |
+          emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-wasm -j 4
+      - name: Check the layout fits every screen size
+        run: python3 scripts/serve.py --check-only --port 0
